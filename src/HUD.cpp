@@ -1,6 +1,32 @@
 #include "HUD.h"
 #include <cstdio>
 
+namespace
+{
+const float LEBAR_MAKS_NAMA_HUD = 212.0f;
+const float LEBAR_MAKS_MODE_BAWAH = 134.0f;
+
+void aturTeksDenganBatasLebar(sf::Text& t, const std::string& isi, float lebarMaks)
+{
+    t.setString(isi);
+    if (t.getLocalBounds().width <= lebarMaks)
+    {
+        return;
+    }
+    const std::string elipsis = "...";
+    for (std::size_t n = isi.size(); n > 0; n--)
+    {
+        std::string kandidat = isi.substr(0, n) + elipsis;
+        t.setString(kandidat);
+        if (t.getLocalBounds().width <= lebarMaks)
+        {
+            return;
+        }
+    }
+    t.setString(elipsis);
+}
+}
+
 HUD::HUD() : fontSiap(false), jenisSudahDitentukan(false)
 {
     fontSiap = font.loadFromFile("assets/fonts/LemonDays.ttf");
@@ -134,8 +160,8 @@ void HUD::perbarui(const Permainan& permainan)
     const Pemain& p2 = permainan.getPemain2();
     const Wasit& wasit = permainan.getWasit();
 
-    teksNamaP1.setString(p1.getNama());
-    teksNamaP2.setString(p2.getNama());
+    aturTeksDenganBatasLebar(teksNamaP1, p1.getNama(), LEBAR_MAKS_NAMA_HUD);
+    aturTeksDenganBatasLebar(teksNamaP2, p2.getNama(), LEBAR_MAKS_NAMA_HUD);
 
     bool giliranP1 = (wasit.getGiliran() == &p1);
     sprAvatarP1.setTexture(giliranP1 ? texAvatarP1Active : texAvatarP1Idle);
@@ -158,9 +184,11 @@ void HUD::perbarui(const Permainan& permainan)
     // Pill jenis bola P1 & P2 (posisi dinamis di sebelah kanan/kiri nama)
     JenisBola j1 = p1.getJenisBola();
     JenisBola j2 = p2.getJenisBola();
-    sf::FloatRect b1 = teksNamaP1.getLocalBounds();
-    float pill1X = 120.0f + b1.width + 12.0f;
-    float pill2X = 902.0f - b2.width - 86.0f;
+    sf::FloatRect g1 = teksNamaP1.getGlobalBounds();
+    sf::FloatRect g2 = teksNamaP2.getGlobalBounds();
+    float lebarPill2 = (j2 == Polos) ? 68.0f : 74.0f;
+    float pill1X = g1.left + g1.width + 12.0f;
+    float pill2X = g2.left - 12.0f - lebarPill2;
 
     if (j1 == Polos)
     {
@@ -241,7 +269,7 @@ void HUD::perbarui(const Permainan& permainan)
     if (permainan.apakahSelesai() && wasit.pemenang())
     {
         teksModeAtas.setString("MENANG");
-        teksGiliranBawah.setString(wasit.pemenang()->getNama());
+        aturTeksDenganBatasLebar(teksGiliranBawah, wasit.pemenang()->getNama(), LEBAR_MAKS_MODE_BAWAH);
     }
     else
     {

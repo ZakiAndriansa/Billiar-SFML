@@ -63,6 +63,19 @@ void Wasit::gantiGiliran()
     giliran = 1 - giliran;
 }
 
+void Wasit::perbaruiSkor(Bola* const bola[16])
+{
+    // Skor adalah jumlah bola milik sendiri yang sudah masuk.
+    if (jenisDitentukan)
+    {
+        for (int k = 0; k < 2; k++)
+        {
+            int target = 7 - sisaBola(pemain[k]->getJenisBola(), bola);
+            pemain[k]->tambahSkor(target - pemain[k]->getSkor());
+        }
+    }
+}
+
 void Wasit::periksaPukulan(int sentuhanPertama, const std::vector<int>& bolaMasuk, Bola* const bola[16])
 {
     Pemain* p = pemain[giliran];
@@ -136,6 +149,7 @@ void Wasit::periksaPukulan(int sentuhanPertama, const std::vector<int>& bolaMasu
             juara = lawan;
             keterangan = "Bola 8 masuk sebelum waktunya. " + lawan->getNama() + " menang.";
         }
+        perbaruiSkor(bola);
         return;
     }
 
@@ -176,15 +190,7 @@ void Wasit::periksaPukulan(int sentuhanPertama, const std::vector<int>& bolaMasu
         }
     }
 
-    // Skor adalah jumlah bola milik sendiri yang sudah masuk.
-    if (jenisDitentukan)
-    {
-        for (int k = 0; k < 2; k++)
-        {
-            int target = 7 - sisaBola(pemain[k]->getJenisBola(), bola);
-            pemain[k]->tambahSkor(target - pemain[k]->getSkor());
-        }
-    }
+    perbaruiSkor(bola);
 
     // Pemain tetap bergiliran jika memasukkan bola miliknya tanpa pelanggaran.
     bool lanjut = false;
