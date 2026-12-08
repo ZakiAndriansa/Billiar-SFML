@@ -10,6 +10,52 @@ const float SLIDER_X = 78.0f;
 const float SLIDER_W = 770.0f;
 const float SLIDER_SFX_Y = 338.0f;
 const float SLIDER_BGM_Y = 428.0f;
+const float LEBAR_MAKS_NAMA_SKOR = 195.0f;
+
+bool adalahSpasi(char c)
+{
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+std::string normalisasiNama(const std::string& sumber, const std::string& bawaan)
+{
+    std::size_t awal = 0;
+    while (awal < sumber.size() && adalahSpasi(sumber[awal]))
+    {
+        awal++;
+    }
+    if (awal == sumber.size())
+    {
+        return bawaan;
+    }
+    std::size_t akhir = sumber.size();
+    while (akhir > awal && adalahSpasi(sumber[akhir - 1]))
+    {
+        akhir--;
+    }
+    std::string hasil = sumber.substr(awal, akhir - awal);
+    return hasil.empty() ? bawaan : hasil;
+}
+
+void aturTeksDenganBatasLebar(sf::Text& t, const std::string& isi, float lebarMaks)
+{
+    t.setString(isi);
+    if (t.getLocalBounds().width <= lebarMaks)
+    {
+        return;
+    }
+    const std::string elipsis = "...";
+    for (std::size_t n = isi.size(); n > 0; n--)
+    {
+        std::string kandidat = isi.substr(0, n) + elipsis;
+        t.setString(kandidat);
+        if (t.getLocalBounds().width <= lebarMaks)
+        {
+            return;
+        }
+    }
+    t.setString(elipsis);
+}
 }
 
 Menu::Menu(Pengaturan* cfg)
@@ -28,6 +74,7 @@ Menu::Menu(Pengaturan* cfg)
       draftSfx(80),
       draftBgm(60),
       sliderAktif(-1),
+      sliderTekanFisik(false),
       papanSkor(0),
       suara(0)
 {
@@ -383,8 +430,20 @@ LayarAktif Menu::getLayar() const
     return layar;
 }
 
+void Menu::hentikanDragSlider(bool putarPreviewSfx)
+{
+    if (putarPreviewSfx && sliderAktif == 0 && suara)
+    {
+        suara->aturVolumeSfx(draftSfx);
+        suara->putarEfek(SFX_KLIK_MENU);
+    }
+    sliderAktif = -1;
+    sliderTekanFisik = false;
+}
+
 void Menu::aturLayar(LayarAktif l)
 {
+    hentikanDragSlider(false);
     if (l == LAYAR_PENGATURAN && layar != LAYAR_PENGATURAN)
     {
         layarSebelumPengaturan = layar;
@@ -411,12 +470,12 @@ const sf::Font& Menu::getFont() const
 
 std::string Menu::getNamaPemain() const
 {
-    return namaPemain.empty() ? "Pemain 1" : namaPemain;
+    return normalisasiNama(namaPemain, "Pemain 1");
 }
 
 std::string Menu::getNamaPemain2() const
 {
-    return namaPemain2.empty() ? "Pemain 2" : namaPemain2;
+    return normalisasiNama(namaPemain2, "Pemain 2");
 }
 
 void Menu::ketikNama(std::string& nama, sf::Text& teks, sf::Uint32 ch)
@@ -447,6 +506,11 @@ bool Menu::apakahLawanKomputer() const
 
 AksiMenu Menu::prosesEvent(const sf::Event& e)
 {
+    if (e.type == sf::Event::LostFocus || e.type == sf::Event::MouseLeft)
+    {
+        hentikanDragSlider(false);
+    }
+
     if (e.type == sf::Event::MouseMoved)
     {
         sf::Vector2f m(static_cast<float>(e.mouseMove.x), static_cast<float>(e.mouseMove.y));
@@ -474,7 +538,14 @@ AksiMenu Menu::prosesEvent(const sf::Event& e)
             btnPengaturanSimpan.perbaruiHover(m);
             if (sliderAktif >= 0)
             {
-                perbaruiSliderDariMouse(m.x);
+                if (sliderTekanFisik && !sf::Mouse::isButtonPressed(sf::Mouse::Left))
+                {
+                    hentikanDragSlider(true);
+                }
+                else
+                {
+                    perbaruiSliderDariMouse(m.x);
+                }
             }
         }
         else if (layar == LAYAR_JEDA)
@@ -581,6 +652,13 @@ AksiMenu Menu::prosesEvent(const sf::Event& e)
         }
         else if (btnSetupMulai.diklik(e))
         {
+            namaPemain = normalisasiNama(namaPemain, "Pemain 1");
+            teksInputNama.setString(namaPemain);
+            if (!lawanKomputer)
+            {
+                namaPemain2 = normalisasiNama(namaPemain2, "Pemain 2");
+                teksInputNama2.setString(namaPemain2);
+            }
             putarKlik();
             layar = LAYAR_BERMAIN;
             return AKSI_MULAI_PERTANDINGAN;
@@ -607,27 +685,25 @@ AksiMenu Menu::prosesEvent(const sf::Event& e)
                 if (my >= SLIDER_SFX_Y - 14.0f && my <= SLIDER_SFX_Y + 36.0f)
                 {
                     sliderAktif = 0;
+                    sliderTekanFisik = sf::Mouse::isButtonPressed(sf::Mouse::Left);
                     perbaruiSliderDariMouse(mx);
                 }
                 else if (my >= SLIDER_BGM_Y - 14.0f && my <= SLIDER_BGM_Y + 36.0f)
                 {
                     sliderAktif = 1;
+                    sliderTekanFisik = sf::Mouse::isButtonPressed(sf::Mouse::Left);
                     perbaruiSliderDariMouse(mx);
                 }
             }
         }
         else if (e.type == sf::Event::MouseButtonReleased && e.mouseButton.button == sf::Mouse::Left)
         {
-            if (sliderAktif == 0 && suara)
-            {
-                suara->aturVolumeSfx(draftSfx);
-                suara->putarEfek(SFX_KLIK_MENU);
-            }
-            sliderAktif = -1;
+            hentikanDragSlider(true);
         }
 
         if (btnPengaturanKembali.diklik(e))
         {
+            hentikanDragSlider(false);
             if (suara && pengaturan)
             {
                 suara->terapkanPengaturan(*pengaturan);
@@ -637,6 +713,7 @@ AksiMenu Menu::prosesEvent(const sf::Event& e)
         }
         else if (btnPengaturanSimpan.diklik(e))
         {
+            hentikanDragSlider(false);
             if (pengaturan)
             {
                 pengaturan->aturWarnaMeja(draftWarna);
@@ -691,6 +768,10 @@ AksiMenu Menu::prosesEvent(const sf::Event& e)
 
 void Menu::update(float dt)
 {
+    if (sliderAktif >= 0 && sliderTekanFisik && !sf::Mouse::isButtonPressed(sf::Mouse::Left))
+    {
+        hentikanDragSlider(true);
+    }
     waktuKursor += dt;
     if (waktuKursor >= 1.0f)
     {
@@ -900,11 +981,11 @@ void Menu::gambar(sf::RenderWindow& w) const
 
                 sf::Text nm;
                 nm.setFont(font);
-                nm.setString(entri.nama);
                 nm.setCharacterSize(20);
                 nm.setFillColor(sf::Color::White);
                 nm.setOutlineColor(sf::Color::Black);
                 nm.setOutlineThickness(2.0f);
+                aturTeksDenganBatasLebar(nm, entri.nama, LEBAR_MAKS_NAMA_SKOR);
                 nm.setPosition(295.0f, ry + 16.0f);
                 w.draw(nm);
 

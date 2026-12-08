@@ -106,6 +106,7 @@ private:
     int draftSfx;
     int draftBgm;
     int sliderAktif; // -1 = tidak ada, 0 = SFX, 1 = BGM
+    bool sliderTekanFisik;
     sf::Text teksJudulPengaturan;
     sf::Text teksLabelKain;
     sf::Text teksLabelSfx;
@@ -153,6 +154,7 @@ private:
     void perbaruiTampilanKain();
     void perbaruiSliderDariMouse(float mouseX);
     void sinkronSliderVisual();
+    void hentikanDragSlider(bool putarPreviewSfx);
     void putarKlik();
 
 public:

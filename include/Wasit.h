@@ -20,6 +20,7 @@ private:
 
     int sisaBola(JenisBola j, Bola* const bola[16]) const;
     void gantiGiliran();
+    void perbaruiSkor(Bola* const bola[16]);
 
 public:
     Wasit(Pemain* p1, Pemain* p2);
